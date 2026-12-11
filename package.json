@@ -1,0 +1,21 @@
+{
+  "name": "dogrun-forecast",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "全国ドッグラン×気象 週末わんこおでかけ予報ボット",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dogruns": "node scripts/fetch-dogruns.mjs",
+    "build": "node src/run.mjs build",
+    "post": "node src/run.mjs post",
+    "dry": "DRY_RUN=1 node src/run.mjs build && DRY_RUN=1 node src/run.mjs post",
+    "check": "node src/run.mjs check",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test test/",
+    "secrets": "node scripts/push-secrets.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

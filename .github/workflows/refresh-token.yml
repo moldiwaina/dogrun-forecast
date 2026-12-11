@@ -1,0 +1,59 @@
+name: Refresh Threads token
+
+# Threads の長期トークンは約60日で切れるため、月2回自動で更新して Secret を書き換える。
+# 必要: Secret「GH_SECRETS_PAT」（このリポジトリの Secrets を書き換えられる fine-grained トークン）
+
+on:
+  schedule:
+    - cron: "0 0 1,15 * *"   # 毎月1日・15日 9:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Skip if Threads is not set up yet
+        id: has
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$THREADS_ACCESS_TOKEN" ]; then echo "Threads 未設定のためスキップ"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Refresh token
+        if: steps.has.outputs.ok == 'true'
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python scripts/threads_token.py refresh
+
+      - name: Update secret
+        if: steps.has.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GH_SECRETS_PAT }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::GH_SECRETS_PAT が未設定のため Secret を更新できません（README参照）"
+            exit 1
+          fi
+          gh secret set THREADS_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/new_token"
+          rm -f "$RUNNER_TEMP/new_token"
+          echo "THREADS_ACCESS_TOKEN を更新しました"
+
+      - name: Notify failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          if [ -n "$DISCORD_WEBHOOK_URL" ]; then
+            curl -s -H "Content-Type: application/json" \
+              -d '{"username":"わんこおでかけ予報Bot","content":"⚠️ Threadsトークンの自動更新に失敗しました。期限切れ前に README の「トークンの更新」を手動で行ってください。"}' \
+              "$DISCORD_WEBHOOK_URL"
+          fi

@@ -1,0 +1,119 @@
+name: Weekend forecast
+
+on:
+  schedule:
+    - cron: "0 9 * * 4"   # 木曜 18:00 JST … 今週末の予報（木曜版）
+    - cron: "0 3 * * 5"   # 金曜 12:00 JST … 最新の予報で更新（金曜版）
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "SNSに投稿しない（サイトの更新だけ）"
+        type: boolean
+        default: true
+      mode:
+        description: "木曜版(thu) / 金曜版(fri)"
+        type: choice
+        options: [auto, thu, fri]
+        default: auto
+      use_ai:
+        description: "AIで文章を作る（オフなら定型文）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write   # data/state.json（予報と投稿の記録）をコミット
+  pages: write
+  id-token: write
+
+concurrency:
+  group: weekend-forecast
+  cancel-in-progress: false
+
+env:
+  SITE_URL: ${{ vars.SITE_URL }}
+  MODE: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode != 'auto') && inputs.mode || '' }}
+  RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
+  AMAZON_ASSOCIATE_TAG: ${{ secrets.AMAZON_ASSOCIATE_TAG }}
+  DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      generated_at: ${{ steps.build.outputs.generated_at }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - name: Japanese fonts (画像の文字用)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk >/dev/null
+      - run: npm ci
+      - run: npm test
+      - name: Random wait (scheduled runs only)
+        if: github.event_name == 'schedule'
+        run: sleep $(( RANDOM % 600 ))   # 0〜10分ずらして、毎回ぴったり同じ時刻を避ける
+      - name: Build site
+        id: build
+        env:
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && !inputs.use_ai) && '1' || '0' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GA_MEASUREMENT_ID: ${{ vars.GA_MEASUREMENT_ID }}
+        run: |
+          node src/run.mjs build
+          echo "generated_at=$(node -p "require('./dist/forecast.json').generatedAt")" >> "$GITHUB_OUTPUT"
+      - name: Save state
+        run: |
+          if [ -n "$(git status --porcelain data/state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/state.json && git commit -qm "chore: update forecast state" && git pull -q --rebase && git push -q
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        with: { path: dist }
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  post:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: "${{ github.ref_name }}" }   # build で記録した state を含む最新を取る
+      - run: git pull -q
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Post to SNS
+        env:
+          # リポジトリ変数 POSTING_ENABLED が true になるまでは、定期実行も「投稿文の確認のみ」
+          DRY_RUN: ${{ ((github.event_name == 'workflow_dispatch' && inputs.dry_run) || (github.event_name == 'schedule' && vars.POSTING_ENABLED != 'true')) && '1' || '0' }}
+          EXPECT_GENERATED_AT: ${{ needs.build.outputs.generated_at }}
+          POSTING_ENABLED: ${{ vars.POSTING_ENABLED }}
+          HAS_GH_PAT: ${{ secrets.GH_SECRETS_PAT != '' }}
+          HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          X_ENABLED: ${{ vars.X_ENABLED }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+        run: node src/run.mjs post
+      - name: Save post history
+        run: |
+          if [ -n "$(git status --porcelain data/state.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/state.json && git commit -qm "chore: record posts" && git pull -q --rebase && git push -q
+          fi

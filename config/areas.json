@@ -1,0 +1,24 @@
+{
+  "_note": "エリア定義。osm = OpenStreetMap の検索範囲（都道府県コード ISO3166-2 か 市区町村名）。jma = 気象庁 府県予報区コード（予備の天気予報）。lat/lon = 天気を見る代表地点",
+  "regions": [
+    { "id": "kanto", "name": "関東", "hashtag": "関東ドッグラン" },
+    { "id": "tokai", "name": "東海", "hashtag": "東海ドッグラン" },
+    { "id": "kansai", "name": "関西", "hashtag": "関西ドッグラン" },
+    { "id": "kyushu", "name": "九州", "hashtag": "九州ドッグラン" },
+    { "id": "tohoku", "name": "東北", "hashtag": "東北ドッグラン" },
+    { "id": "hokkaido", "name": "北海道", "hashtag": "北海道ドッグラン" }
+  ],
+  "areas": [
+    { "id": "tokyo", "name": "東京", "region": "kanto", "lat": 35.681, "lon": 139.767, "osm": { "iso": "JP-13" }, "jma": "130000" },
+    { "id": "kanagawa", "name": "神奈川", "region": "kanto", "lat": 35.444, "lon": 139.638, "osm": { "iso": "JP-14" }, "jma": "140000" },
+    { "id": "saitama", "name": "埼玉", "region": "kanto", "lat": 35.857, "lon": 139.649, "osm": { "iso": "JP-11" }, "jma": "110000" },
+    { "id": "chiba", "name": "千葉", "region": "kanto", "lat": 35.605, "lon": 140.123, "osm": { "iso": "JP-12" }, "jma": "120000" },
+    { "id": "aichi", "name": "愛知", "region": "tokai", "lat": 35.181, "lon": 136.906, "osm": { "iso": "JP-23" }, "jma": "230000" },
+    { "id": "osaka", "name": "大阪", "region": "kansai", "lat": 34.686, "lon": 135.520, "osm": { "iso": "JP-27" }, "jma": "270000" },
+    { "id": "kyoto", "name": "京都", "region": "kansai", "lat": 35.021, "lon": 135.756, "osm": { "iso": "JP-26" }, "jma": "260000" },
+    { "id": "hyogo", "name": "兵庫", "region": "kansai", "lat": 34.691, "lon": 135.183, "osm": { "iso": "JP-28" }, "jma": "280000" },
+    { "id": "fukuoka", "name": "福岡", "region": "kyushu", "lat": 33.590, "lon": 130.402, "osm": { "iso": "JP-40" }, "jma": "400000" },
+    { "id": "miyagi", "name": "宮城", "region": "tohoku", "lat": 38.268, "lon": 140.872, "osm": { "iso": "JP-04" }, "jma": "040000" },
+    { "id": "sapporo", "name": "札幌", "region": "hokkaido", "lat": 43.062, "lon": 141.354, "osm": { "city": "札幌市" }, "jma": "016000" }
+  ]
+}
