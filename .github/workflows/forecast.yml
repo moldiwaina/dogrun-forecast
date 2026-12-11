@@ -93,7 +93,8 @@ jobs:
         with: { ref: "${{ github.ref_name }}" }   # build で記録した state を含む最新を取る
       - run: git pull -q
       - uses: actions/setup-node@v5
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
       - name: Post to SNS
         env:
           # リポジトリ変数 POSTING_ENABLED が true になるまでは、定期実行も「投稿文の確認のみ」
