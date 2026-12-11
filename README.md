@@ -26,23 +26,20 @@ GitHub Actions（木・金 / 無料）
 - ✅ ドッグランのデータ: 自治体の「ドッグラン専用」オープンデータはほぼ見つからない（自治体標準オープンデータセットにも項目なし）ため、
   **OpenStreetMap（全国・無料・ODbL）を主データ**にし、自治体の CSV を `data/opendata/` に置けば取り込める形にした
 - ✅ OSM から11エリア計 **72か所**取得済み（東京22・神奈川12・埼玉10・千葉10・兵庫9・愛知8・大阪8・宮城4・京都3・福岡3・**札幌0**）。少ないエリアは自治体CSVで補うと良い
-- ⏳ 下の「あなたの作業」が終わると本番運用できます
+- ✅ 2026-12-11 公開済み: https://github.com/moldiwaina/dogrun-forecast （Pages: https://moldiwaina.github.io/dogrun-forecast/ ）
+  Secrets: `GEMINI_API_KEY` `DISCORD_WEBHOOK_URL` 登録済み / Variables: `SITE_URL`。Actions の手動実行で build → 公開 → Discord 通知まで成功を確認
+- ✅ **Threads を設定するまでは Discord に「投稿下書き」が届きます**（木 18:00・金 12:00）
+  1通目: 投稿用画像とサイトURL（木曜版には「まだの設定」の一覧つき）／2通目: Threads にそのまま貼れる本文／3通目: X 用の短い本文
+  → 画像を保存して本文を貼れば手動で投稿できます。Threads を設定して `POSTING_ENABLED=true` にすると自動投稿に変わり、Discord には「投稿しました」の報告が届きます
+- ✅ 失敗したときも Discord に通知。Threads トークンの自動更新は、Threads 未設定の間はスキップ（エラーにならない）
 
 ## あなたの作業（後回しでOK・上から順に）
 
-### 1. 公開する（これだけでサイトは毎週自動更新されます）
-- [ ] GitHub に **public** リポジトリ `dogrun-forecast` を作って push
-      ```bash
-      cd ~/develop/dogrun-forecast && git add -A && git commit -m "first commit" && gh repo create dogrun-forecast --public --source=. --push
-      ```
-- [ ] リポジトリの Settings → Pages → Source を **GitHub Actions** にする
-- [ ] Actions → Weekend forecast → Run workflow（dry_run のまま）で、サイトが https://moldiwaina.github.io/dogrun-forecast/ に出るか確認
-- [ ] Actions → Update dog runs → Run workflow（ドッグラン一覧を作り直す。ローカルで作った分が入っていれば不要）
+### 1. 公開する ✅ 済み
 
-### 2. AI のキー（どれか1つでOK。なければ定型文で動きます）
-- [ ] `cp .env.example .env` して `GEMINI_API_KEY` を入れる（ふるさと納税Bot・seikatsu-shorts と同じキーでOK）
-- [ ] 予備に `GROQ_API_KEY`（https://console.groq.com → API Keys、無料）
-- [ ] `npm run secrets` で GitHub に登録
+### 2. AI のキー ✅ Gemini 済み
+- [ ] （任意）予備に `GROQ_API_KEY`（https://console.groq.com → API Keys、無料）→ `.env` に入れて `npm run secrets`
+      ※ 今は Gemini が止まった週は定型文になります
 
 ### 3. アフィリエイト（入れるとリンクが報酬つきになり、サイト・画像に「PR」表記が自動で出ます）
 - [ ] 楽天アフィリエイトID を `.env` の `RAKUTEN_AFFILIATE_ID` に（ふるさと納税Botと同じID）
@@ -64,7 +61,7 @@ GitHub Actions（木・金 / 無料）
 
 ### 5. 任意
 - [ ] X にも出す: API の有料プラン（Basic）に入り、`X_API_KEY` など4つを `.env` に → `npm run secrets` → Variables `X_ENABLED` = `true`
-- [ ] 失敗通知: `DISCORD_WEBHOOK_URL`
+- [x] 失敗通知: `DISCORD_WEBHOOK_URL`（済み）
 - [ ] 独自ドメイン: 取ったら Pages に設定し、Variables `SITE_URL` を新しいURLに
 - [ ] アクセス解析: Variables `GA_MEASUREMENT_ID`（Google アナリティクス）
 - [ ] 自治体のドッグラン CSV を見つけたら `data/opendata/` に置く → Actions → Update dog runs（csv_only でOK）
