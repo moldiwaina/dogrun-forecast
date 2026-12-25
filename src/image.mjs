@@ -46,7 +46,7 @@ ${paw(width - 90, big ? 110 : 80, big ? 70 : 55, '#f3d9bd')}
 ${big ? `<text x="${pad}" y="215" font-size="24" fill="${SUB}">最高気温・降水確率から「おでかけ指数」を判定</text>` : ''}
 ${cells}
 ${legend}
-<text x="${width - pad}" y="${height - 28}" font-size="18" fill="${SUB}" text-anchor="end">${pr ? 'PR ・ ' : ''}天気: ${esc(forecast.weatherSource)}</text>
+<text x="${width - pad}" y="${height - 28}" font-size="18" fill="${SUB}" text-anchor="end">${pr ? 'PR ・ ' : ''}天気: ${esc(forecast.weatherSource)}の予報を加工</text>
 </svg>`;
 }
 

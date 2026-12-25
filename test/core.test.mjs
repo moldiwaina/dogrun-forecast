@@ -5,9 +5,9 @@ import { numbersOk, clean, templateText } from '../src/llm.mjs';
 import { nextWeekend } from '../src/lib.mjs';
 import { composeThreads, composeX, xLen, oauthHeader } from '../src/post.mjs';
 import { parseCsv } from '../scripts/fetch-dogruns.mjs';
-import { bestSlot } from '../src/weather.mjs';
+import { parseJma, weatherOf, windLevel, getWeather } from '../src/weather.mjs';
 
-const day = (o) => ({ date: '2026-12-12', kind: 'sunny', tmax: 18, tmin: 10, pop: 10, wind: 3, uv: 3, ...o });
+const day = (o) => ({ date: '2026-12-12', kind: 'sunny', tmax: 18, tmin: 10, pop: 10, wind: 0, ...o });
 
 test('おでかけ指数: 晴れ・快適は◎、大雨は✕、猛暑は暑さ注意', () => {
   assert.equal(scoreDay(day()).mark, '◎');
@@ -64,11 +64,71 @@ test('CSV: 引用符・改行入りでも読める', () => {
   assert.deepEqual(parseCsv('名称,緯度\n"A,ドッグラン",35.1\r\n"B ""x""",36\n'), [['名称', '緯度'], ['A,ドッグラン', '35.1'], ['B "x"', '36']]);
 });
 
-test('おすすめ時間帯: 冬は昼、夏は朝', () => {
-  const winter = [8, 12, 17].map((hour, i) => ({ hour, temp: [5, 12, 9][i], pop: 0 }));
-  assert.equal(bestSlot(winter).label, '昼');
-  const summer = [8, 12, 17].map((hour, i) => ({ hour, temp: [26, 34, 31][i], pop: 0 }));
-  assert.equal(bestSlot(summer).label, '朝');
+test('天気の言葉: 公式の対応表どおり（201 は雨ではない）', () => {
+  assert.deepEqual(weatherOf('201'), { kind: 'cloudy', label: 'くもり時々晴れ' });
+  assert.deepEqual(weatherOf('111'), { kind: 'sunny', label: '晴れのちくもり' });
+  assert.deepEqual(weatherOf('125'), { kind: 'storm', label: '晴れ午後は雷雨' });
+  assert.equal(weatherOf('123').kind, 'sunny');
+  assert.equal(weatherOf('205').kind, 'snow');
+  assert.equal(weatherOf('204').kind, 'cloudy');
+  assert.equal(weatherOf('313').kind, 'rain');
+  assert.throws(() => weatherOf('999'));
+});
+
+test('風の言葉: 強さを読み取り、海上だけの風は数えない', () => {
+  assert.equal(windLevel('西の風　やや強く　海上　では　西の風　強く'), 1);
+  assert.equal(windLevel('北の風　海上　では　はじめ　西の風　強く'), 0);
+  assert.equal(windLevel('西の風　やや強く　後　強く'), 2);
+  assert.equal(windLevel(undefined), null);
+  assert.ok(scoreDay(day({ wind: 2 })).notes.includes('wind'));
+  assert.equal(scoreDay(day({ wind: null })).score, scoreDay(day({ wind: 0 })).score);
+});
+
+test('紫外線の注意: 5〜9月の晴れの日だけ', () => {
+  assert.ok(scoreDay(day({ date: '2027-07-10' })).notes.includes('uv'));
+  assert.ok(!scoreDay(day({ date: '2027-07-10', kind: 'cloudy' })).notes.includes('uv'));
+  assert.ok(!scoreDay(day()).notes.includes('uv'));
+});
+
+// 気象庁の JSON と同じ形の見本（金曜 11時発表）。A = 使わない地域、B = 使う地域
+const T = (d, h) => `2026-12-${d}T${h}:00:00+09:00`;
+const ar = (code, o) => ({ area: { name: code, code }, ...o });
+const jmaSample = () => [
+  { reportDatetime: T(25, 11), timeSeries: [
+    { timeDefines: [T(25, 11), T(26, '00')], areas: [ar('A', { weatherCodes: ['300', '300'], winds: ['', ''] }), ar('B', { weatherCodes: ['200', '111'], winds: ['北の風', '北の風　やや強く'] })] },
+    { timeDefines: [T(25, 12), T(25, 18), T(26, '00'), T(26, '06'), T(26, 12), T(26, 18)], areas: [ar('A', { pops: ['90', '90', '90', '90', '90', '90'] }), ar('B', { pops: ['80', '10', '10', '0', '20', '10'] })] },
+    { timeDefines: [T(25, '09'), T(25, '00'), T(26, '00'), T(26, '09')], areas: [ar('PA', { temps: ['1', '1', '1', '1'] }), ar('PB', { temps: ['9', '9', '-1', '10'] })] },
+  ] },
+  { reportDatetime: T(25, 11), timeSeries: [
+    { timeDefines: [T(26, '00'), T(27, '00')], areas: [ar('W', { weatherCodes: ['200', '201'], pops: ['', '30'] })] },
+    { timeDefines: [T(26, '00'), T(27, '00')], areas: [ar('PW', { tempsMin: ['', '2'], tempsMax: ['', '8'] })] },
+  ] },
+];
+const areaB = { id: 'b', name: 'B県', jma: '1', jmaArea: 'B', jmaPoint: 'PB' };
+
+test('気象庁: 土曜は短期予報、日曜は週間予報を使う', () => {
+  const [sat, sun] = parseJma(jmaSample(), areaB, ['2026-12-26', '2026-12-27']);
+  assert.deepEqual(sat, { date: '2026-12-26', kind: 'sunny', label: '晴れのちくもり', tmax: 10, tmin: -1, pop: 20, wind: 1 });
+  assert.deepEqual(sun, { date: '2026-12-27', kind: 'cloudy', label: 'くもり時々晴れ', tmax: 8, tmin: 2, pop: 30, wind: null });
+  const [today] = parseJma(jmaSample(), areaB, ['2026-12-25']); // 当日: 終わった朝の最低気温は出さない
+  assert.equal(today.tmax, 9); assert.equal(today.tmin, null); assert.equal(today.pop, 80);
+  assert.throws(() => parseJma(jmaSample(), areaB, ['2026-12-30']), /予報がない/);
+});
+
+test('気象庁: 1回失敗してもやり直し、続けて失敗したら例外にする', async () => {
+  const realFetch = globalThis.fetch;
+  let n = 0;
+  const urls = [];
+  const ok = () => ({ ok: true, status: 200, text: async () => JSON.stringify(jmaSample()) });
+  const ng = () => ({ ok: false, status: 503, text: async () => 'busy' });
+  try {
+    globalThis.fetch = async (u) => { urls.push(String(u)); return ++n === 1 ? ng() : ok(); };
+    const r = await getWeather([areaB], ['2026-12-26'], { waitMs: 0 });
+    assert.equal(r.source, '気象庁'); assert.equal(n, 2);
+    globalThis.fetch = async (u) => { urls.push(String(u)); return ng(); };
+    await assert.rejects(getWeather([areaB], ['2026-12-26'], { waitMs: 0 }), /取得できません/);
+    assert.ok(urls.every((u) => u.startsWith('https://www.jma.go.jp/')));
+  } finally { globalThis.fetch = realFetch; }
 });
 
 test('AI: 数字の作り話は捨てて Groq へ、Groq の文が通ればそれを使う', async () => {

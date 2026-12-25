@@ -18,11 +18,12 @@ export function scoreDay(w) {
   else if (t < 0) s -= 30; else if (t < 5) s -= 15; else if (t < 10) s -= 5;
   if (t >= 26) notes.push('heat');
   if (t < 10 || (w.tmin ?? 99) <= 3) notes.push('cold');
-  if (w.wind != null) { if (w.wind >= 12) { s -= 20; notes.push('wind'); } else if (w.wind >= 9) s -= 10; }
+  if (w.wind === 2) { s -= 20; notes.push('wind'); } else if (w.wind === 1) s -= 10; // 風は言葉の予報（weather.mjs の windLevel）
   if (w.kind === 'storm') { s -= 25; notes.push('storm'); }
   if (w.kind === 'snow') { s -= 20; notes.push('snow'); }
   if (w.kind === 'rain') s -= 10;
-  if ((w.uv ?? 0) >= 8) notes.push('uv');
+  const month = +w.date.slice(5, 7);
+  if (w.kind === 'sunny' && month >= 5 && month <= 9) notes.push('uv'); // 予報ではなく、季節の一般的な注意
   const score = Math.max(0, Math.min(100, Math.round(s)));
   return { score, ...rankOf(score), notes };
 }
@@ -42,5 +43,5 @@ export const NOTE_TEXT = {
   wind: '風が強め。落ち物や飛来物に注意',
   storm: '雷の予報。音が苦手な子は無理せずおうちで',
   snow: '雪の予報。足裏の雪玉・融雪剤に注意',
-  uv: '紫外線が強め。日陰と水分補給を',
+  uv: '紫外線が強い季節。日陰と水分補給を',
 };

@@ -38,7 +38,7 @@ function page({ title, desc, path, body, ogImage = 'ogp.png' }) {
 }
 
 const dayBox = (d) => `<div class="day"><div>${mdw(d.date)}</div><div class="mark" style="color:${d.color}">${d.mark}</div><div>${esc(d.label)}</div>
-<div class="muted">${esc(d.wlabel)} ${d.tmax}℃/${d.tmin ?? '-'}℃<br>降水 ${d.pop ?? '-'}%${d.best ? ` ・${esc(d.best.label)}がおすすめ` : ''}</div></div>`;
+<div class="muted">${esc(d.wlabel)} ${d.tmax}℃/${d.tmin ?? '-'}℃<br>降水 ${d.pop ?? '-'}%</div></div>`;
 
 function prBox(pr) {
   return pr ? `<p class="prbox"><span class="pr">PR</span> このページには広告（アフィリエイトリンク）が含まれます。リンク先での購入により運営者が報酬を受け取ることがあります。</p>` : '';
@@ -57,7 +57,7 @@ export function buildSite(forecast, texts, items, dogruns, { regions, pr, images
   fs.rmSync(out, { recursive: true, force: true });
   const [sat, sun] = forecast.dates;
   const title = `${SITE} ${md(sat)}・${md(sun)}｜全国のドッグランおでかけ指数`;
-  const withWeather = (html) => html.replace('{{WEATHER}}', forecast.weatherSource === 'Open-Meteo' ? '<a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）' : '気象庁');
+  const withWeather = (html) => html.replace('{{WEATHER}}', '<a href="https://www.jma.go.jp/bosai/forecast/">気象庁の天気予報</a>を加工して作成');
 
   // ---- トップ
   let body = `<h1>${SITE}</h1><p class="muted">${mdw(sat)}・${mdw(sun)}の予報（${esc(forecast.generatedLabel)}更新）</p>
@@ -96,7 +96,7 @@ ${checklist(items, pr)}`;
     body: `<h1>このサイトについて</h1>
 <p>${SITE}は、全国の主なエリアの週末の天気予報から「犬とおでかけしやすいか」を自動で判定し、毎週木曜・金曜に更新しているサイトです。</p>
 <h2>おでかけ指数の決め方</h2><p>100点から、降水確率・最高気温（暑さ・寒さ）・風・雷や雪の予報に応じて減点し、${RANKS.map((r) => `${r.mark}${r.label}（${r.min}点以上）`).join('、')}の4段階にしています。文章の一部はAIで作成しています（数字は予報データの値のみを使用）。</p>
-<h2>データの出典</h2><ul><li>天気予報: <a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）、予備として<a href="https://www.jma.go.jp/">気象庁</a>の予報</li>
+<h2>データの出典</h2><ul><li>天気予報: 気象庁「天気予報」（<a href="https://www.jma.go.jp/bosai/forecast/">https://www.jma.go.jp/bosai/forecast/</a>）を加工して作成。おでかけ指数は当サイト独自の目安で、気象庁が発表したものではありません</li>
 <li>ドッグランの位置・名前: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors（ODbL）${dogruns._sources?.length > 1 ? '、' + dogruns._sources.slice(1).map(esc).join('、') : ''}</li></ul>
 <h2>広告について <span class="pr">PR</span></h2><p>当サイトは楽天アフィリエイト・Amazonアソシエイト・プログラムに参加しています。持ち物チェックリストなどのリンクから購入されると、運営者が紹介料を受け取ることがあります。Amazonのアソシエイトとして、当サイトは適格販売により収入を得ています。</p>
 <h2>お問い合わせ</h2><p>${env('CONTACT_TEXT', '各SNSアカウントのメッセージからご連絡ください。')}</p>`,

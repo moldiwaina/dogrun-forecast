@@ -1,5 +1,5 @@
 {
-  "_note": "エリア定義。osm = OpenStreetMap の検索範囲（都道府県コード ISO3166-2 か 市区町村名）。jma = 気象庁 府県予報区コード（予備の天気予報）。lat/lon = 天気を見る代表地点",
+  "_note": "エリア定義。osm = OpenStreetMap の検索範囲（都道府県コード ISO3166-2 か 市区町村名）。jma = 気象庁 府県予報区コード。jmaArea / jmaPoint = 府県内で使う地域と気温の地点（省略すると先頭）。lat/lon = エリアの代表地点",
   "regions": [
     { "id": "kanto", "name": "関東", "hashtag": "関東ドッグラン" },
     { "id": "tokai", "name": "東海", "hashtag": "東海ドッグラン" },
@@ -11,7 +11,7 @@
   "areas": [
     { "id": "tokyo", "name": "東京", "region": "kanto", "lat": 35.681, "lon": 139.767, "osm": { "iso": "JP-13" }, "jma": "130000" },
     { "id": "kanagawa", "name": "神奈川", "region": "kanto", "lat": 35.444, "lon": 139.638, "osm": { "iso": "JP-14" }, "jma": "140000" },
-    { "id": "saitama", "name": "埼玉", "region": "kanto", "lat": 35.857, "lon": 139.649, "osm": { "iso": "JP-11" }, "jma": "110000" },
+    { "id": "saitama", "name": "埼玉", "region": "kanto", "lat": 35.857, "lon": 139.649, "osm": { "iso": "JP-11" }, "jma": "110000", "jmaArea": "110010", "jmaPoint": "43241" },
     { "id": "chiba", "name": "千葉", "region": "kanto", "lat": 35.605, "lon": 140.123, "osm": { "iso": "JP-12" }, "jma": "120000" },
     { "id": "aichi", "name": "愛知", "region": "tokai", "lat": 35.181, "lon": 136.906, "osm": { "iso": "JP-23" }, "jma": "230000" },
     { "id": "osaka", "name": "大阪", "region": "kansai", "lat": 34.686, "lon": 135.520, "osm": { "iso": "JP-27" }, "jma": "270000" },
